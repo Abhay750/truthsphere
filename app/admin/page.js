@@ -35,6 +35,8 @@ export default function AdminDashboard() {
   const [togglingId, setTogglingId] = useState(null);
   const [deletingIds, setDeletingIds] = useState(new Set());
   const [toast, setToast] = useState(null);
+  // const [published, setPublished] = useState();
+  
 
   useEffect(() => {
     fetchArticles();
@@ -117,27 +119,34 @@ export default function AdminDashboard() {
     setDeletingIds(new Set());
   }
 
-  async function toggleStatus(article) {
-    const newStatus = article.status === "published" ? "draft" : "published";
-    setTogglingId(article.id);
+ async function toggleStatus(article) {
+  const newStatus = article.status === "published" ? "draft" : "published";
+  setTogglingId(article.id);
 
-    const { error } = await supabase
-      .from("articles")
-      .update({ status: newStatus })
-      .eq("id", article.id);
+  console.log("Updating article:", article.id, "to status:", newStatus);
 
-    if (error) {
-      showToast("Failed to update status", "error");
-    } else {
-      setArticles((prev) =>
-        prev.map((a) => (a.id === article.id ? { ...a, status: newStatus } : a))
-      );
-      showToast(
-        `"${article.title}" ${newStatus === "published" ? "published" : "moved to drafts"}`
-      );
-    }
-    setTogglingId(null);
+  const { data, error } = await supabase
+    .from("articles")
+    .update({ status: newStatus })
+    .eq("id", article.id)
+    .select(); // <-- add this to confirm the row was actually found & updated
+
+  console.log("Result:", { data, error });
+  console.log("article.id:", article.id, typeof article.id);
+  if (error) {
+    showToast("Failed to update status", "error");
+  } else if (!data || data.length === 0) {
+    showToast("No row matched — check the ID", "error"); // <-- catches silent misses
+  } else {
+    setArticles((prev) =>
+      prev.map((a) => (a.id === article.id ? { ...a, status: newStatus } : a))
+    );
+    showToast(
+      `"${article.title}" ${newStatus === "published" ? "published" : "moved to drafts"}`
+    );
   }
+  setTogglingId(null);
+}
 
   function handleSort(key) {
     if (sortKey === key) {
@@ -456,7 +465,7 @@ export default function AdminDashboard() {
                           <td>{article.category || "—"}</td>
                           <td>{article.author || "—"}</td>
 
-                          <td>
+                          {/* <td>
                             <button
                               className="toggle-btn"
                               onClick={() => toggleStatus(article)}
@@ -479,6 +488,14 @@ export default function AdminDashboard() {
                                   : article.status}
                               </span>
                             </button>
+                          </td> */}
+                          <td>
+                              <button
+                              onClick={() => toggleStatus(article)}
+                              disabled={togglingId === article.id}
+                                >
+                                <span>{article.status}</span>
+                              </button>
                           </td>
 
                           <td>
